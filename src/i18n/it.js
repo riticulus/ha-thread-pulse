@@ -345,6 +345,8 @@ export const TEXT_IT = {
   notAdmin: "Home Assistant ha rifiutato la richiesta. Thread Pulse richiede un utente con diritti di amministratore.",
   noMatter: "L'integrazione Matter non è configurata in questo Home Assistant.",
   noDevices: "Nessun dispositivo Matter su Thread trovato.",
+  devicesUnreadable: (n, why) =>
+    `Sono stati trovati dispositivi Matter, ma non è stato possibile leggere i dati di ${n} (${why}). Dettagli nella console del browser.`,
   demo: "DEMO",
   tapHint: "Tocca un dispositivo per i dettagli",
   secDevice: "Dispositivo",

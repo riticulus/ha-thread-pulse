@@ -300,6 +300,7 @@ var TEXT_EN = {
   notAdmin: "Home Assistant refused the request. Thread Pulse needs a user with administrator rights.",
   noMatter: "The Matter integration is not set up in this Home Assistant.",
   noDevices: "No Matter devices on Thread were found.",
+  devicesUnreadable: (n, why) => `Matter devices were found, but the data of ${n} could not be read (${why}). Details are in the browser console.`,
   demo: "DEMO",
   tapHint: "Tap a device for details",
   secDevice: "Device",
@@ -694,6 +695,7 @@ var TEXT_DE = {
   notAdmin: "Home Assistant hat die Anfrage abgelehnt. Thread Pulse braucht einen Benutzer mit Administratorrechten.",
   noMatter: "Die Matter-Integration ist in diesem Home Assistant nicht eingerichtet.",
   noDevices: "Keine Matter-Geräte im Thread-Netz gefunden.",
+  devicesUnreadable: (n, why) => `Matter-Geräte wurden gefunden, aber die Daten von ${n} konnten nicht gelesen werden (${why}). Details stehen in der Browser-Konsole.`,
   demo: "DEMO",
   tapHint: "Gerät antippen für Details",
   secDevice: "Gerät",
@@ -1108,6 +1110,7 @@ var TEXT_ES = {
   notAdmin: "Home Assistant rechazó la solicitud. Thread Pulse necesita un usuario con derechos de administrador.",
   noMatter: "La integración Matter no está configurada en este Home Assistant.",
   noDevices: "No se encontraron dispositivos Matter en Thread.",
+  devicesUnreadable: (n, why) => `Se encontraron dispositivos Matter, pero no se pudieron leer los datos de ${n} (${why}). Detalles en la consola del navegador.`,
   demo: "DEMO",
   tapHint: "Toca un dispositivo para ver los detalles",
   secDevice: "Dispositivo",
@@ -1522,6 +1525,7 @@ var TEXT_FR = {
   notAdmin: "Home Assistant a refusé la requête. Thread Pulse nécessite un utilisateur avec des droits d'administrateur.",
   noMatter: "L'intégration Matter n'est pas configurée dans ce Home Assistant.",
   noDevices: "Aucun appareil Matter sur Thread n'a été trouvé.",
+  devicesUnreadable: (n, why) => `Des appareils Matter ont été trouvés, mais les données de ${n} n'ont pas pu être lues (${why}). Détails dans la console du navigateur.`,
   demo: "DÉMO",
   tapHint: "Touchez un appareil pour les détails",
   secDevice: "Appareil",
@@ -1942,6 +1946,7 @@ var TEXT_IT = {
   notAdmin: "Home Assistant ha rifiutato la richiesta. Thread Pulse richiede un utente con diritti di amministratore.",
   noMatter: "L'integrazione Matter non è configurata in questo Home Assistant.",
   noDevices: "Nessun dispositivo Matter su Thread trovato.",
+  devicesUnreadable: (n, why) => `Sono stati trovati dispositivi Matter, ma non è stato possibile leggere i dati di ${n} (${why}). Dettagli nella console del browser.`,
   demo: "DEMO",
   tapHint: "Tocca un dispositivo per i dettagli",
   secDevice: "Dispositivo",
@@ -2362,6 +2367,7 @@ var TEXT_NL = {
   notAdmin: "Home Assistant heeft het verzoek geweigerd. Thread Pulse heeft een gebruiker met beheerdersrechten nodig.",
   noMatter: "De Matter-integratie is in deze Home Assistant niet ingesteld.",
   noDevices: "Geen Matter-apparaten op Thread gevonden.",
+  devicesUnreadable: (n, why) => `Er zijn Matter-apparaten gevonden, maar de gegevens van ${n} konden niet worden gelezen (${why}). Details staan in de browserconsole.`,
   demo: "DEMO",
   tapHint: "Tik op een apparaat voor details",
   secDevice: "Apparaat",
@@ -2596,6 +2602,42 @@ async function fetchDiagnostics(hass, entry, devId) {
   const txt = (await r.text()).replace(/"0":\s*(\d{15,})/g, '"0":"$1"').replace(/"0\/53\/4":\s*(\d+)/, '"0/53/4":"$1"');
   return JSON.parse(txt).data.node;
 }
+var REDACTED = "**REDACTED**";
+var IF_TYPE = { wifi: 1, ethernet: 2, thread: 4 };
+var isExt = (s) => /^[0-9a-f]{16}$/.test(s);
+var plainHex = (s) => String(s || "").replace(/:/g, "").toLowerCase();
+async function topologyByDevice(hass) {
+  try {
+    const t = await hass.callWS({ type: "matter/network_topology" });
+    return Object.fromEntries(t.nodes.filter((n) => n.ha_device_id).map((n) => [n.ha_device_id, n]));
+  } catch (e) {
+    return {};
+  }
+}
+async function readNode(hass, entry, devId, shared) {
+  const node = await fetchDiagnostics(hass, entry, devId), a = node.attributes || {};
+  const hidden = ["0/51/0", "0/53/2", "0/53/3", "0/53/4"].filter((k) => a[k] === REDACTED);
+  if (!hidden.length) return node;
+  shared.topology = shared.topology || topologyByDevice(hass);
+  const t = (await shared.topology)[devId] || {};
+  let type = t.network_type, ext = plainHex(t.ext_address), name = t.network_name || null;
+  if (hidden.includes("0/51/0")) {
+    if (!IF_TYPE[type] || type === "thread" && !isExt(ext)) {
+      const d = await hass.callWS({ type: "matter/node_diagnostics", device_id: devId });
+      type = d.network_type;
+      ext = plainHex(d.mac_address);
+      name = name || d.network_name || null;
+    }
+    if (!IF_TYPE[type] || type === "thread" && !isExt(ext)) throw new Error("no network address");
+    const iface = { 7: IF_TYPE[type] };
+    if (type === "thread") iface["4"] = btoa(String.fromCharCode(...ext.match(/../g).map((x) => parseInt(x, 16))));
+    a["0/51/0"] = [iface];
+  }
+  const xpan = plainHex(t.ext_pan_id);
+  const known = { "0/53/2": name, "0/53/4": isExt(xpan) ? BigInt("0x" + xpan).toString() : null };
+  for (const k of hidden) if (k !== "0/51/0") a[k] = known[k] || null;
+  return node;
+}
 function matterDevices(devReg, entry) {
   const ofEntry = (d) => d.config_entry_id === entry || (d.config_entries || []).includes(entry);
   const byId = Object.fromEntries(devReg.map((d) => [d.id, d]));
@@ -2735,9 +2777,9 @@ function install2(tp) {
     }
     throw new Error(tp.T.noHa);
   }
-  async function diag(hass, entry, devId) {
+  async function diag(hass, entry, devId, shared) {
     try {
-      return await fetchDiagnostics(hass, entry, devId);
+      return await readNode(hass, entry, devId, shared);
     } catch (e) {
       if (e.status === 401 || e.status === 403) throw Object.assign(new Error(tp.T.notAdmin), { fatal: true });
       throw e;
@@ -2810,11 +2852,12 @@ function install3(tp) {
       }
     const st = $("status");
     const nodes = [], wifi = [];
+    const shared = {}, failed = [];
     let done = 0;
     await Promise.all(
       devs.map(async (d) => {
         try {
-          const node = await diag(hass, entry, d.id), a = node.attributes;
+          const node = await diag(hass, entry, d.id, shared), a = node.attributes;
           const iface = (a["0/51/0"] || []).find((x) => x["7"] === 4);
           if (!iface || a["0/53/1"] === void 0) {
             const ifs = a["0/51/0"] || [], kind = ifs.some((x) => x["7"] === 1) ? "wifi" : ifs.some((x) => x["7"] === 2) ? "ethernet" : null;
@@ -2887,11 +2930,15 @@ function install3(tp) {
         } catch (e) {
           if (e.fatal) throw e;
           console.warn("Thread Pulse:", d.name, e);
+          failed.push(e);
         }
         st.textContent = `${tp.T.loading} ${++done}/${devs.length}`;
       })
     );
-    if (!nodes.length) throw Object.assign(new Error(tp.T.noDevices), { fatal: true });
+    if (!nodes.length) {
+      const msg = failed.length ? tp.T.devicesUnreadable(failed.length, failed[0].message || "?") : tp.T.noDevices;
+      throw Object.assign(new Error(msg), { fatal: true });
+    }
     let brExt = null, otbr = null, datasets = [];
     try {
       otbr = Object.values(await hass.callWS({ type: "otbr/info" }))[0];
@@ -7098,14 +7145,16 @@ async function loadMesh(hass) {
   const entry = entries[0].entry_id;
   const devReg = await hass.callWS({ type: "config/device_registry/list" });
   const { devices, ownerOf } = matterDevices(devReg, entry);
-  const devs = {}, byExt = {};
+  const devs = {}, byExt = {}, shared = {}, failed = [];
   await Promise.all(
     devices.map(async (d) => {
       let node;
       try {
-        node = await fetchDiagnostics(hass, entry, d.id);
+        node = await readNode(hass, entry, d.id, shared);
       } catch (e) {
         if (e.status === 401 || e.status === 403) throw Object.assign(e, { code: "notAdmin" });
+        console.warn("Thread Pulse device card:", d.name, e);
+        failed.push(e);
         return;
       }
       const ext = threadAddressOf(node), a = node.attributes || {};
@@ -7122,6 +7171,12 @@ async function loadMesh(hass) {
       if (ext) byExt[ext] = d.id;
     })
   );
+  if (failed.length && !Object.keys(devs).length)
+    throw Object.assign(new Error("no device could be read"), {
+      code: "unreadable",
+      count: failed.length,
+      reason: failed[0].message || "?"
+    });
   let brExt = null;
   try {
     brExt = Object.values(await hass.callWS({ type: "otbr/info" }))[0].extended_address.toLowerCase();
@@ -7260,6 +7315,7 @@ var ThreadPulseDeviceCard = class extends HTMLElement {
       await this._loadBattery();
     } catch (e) {
       this._error = e.code || "error";
+      this._errorInfo = e;
       console.warn("Thread Pulse device card:", e);
     }
     this._render();
@@ -7319,9 +7375,10 @@ var ThreadPulseDeviceCard = class extends HTMLElement {
     if (!this._config) return;
     const T = this._T;
     let body;
-    if (this._error)
-      body = `<div class="msg">${esc(this._error === "notAdmin" ? T.notAdmin : this._error === "noMatter" ? T.noMatter : T.error)}</div>`;
-    else if (!this._config.demo && !this._mesh) body = `<div class="msg">${esc(T.loading)}</div>`;
+    if (this._error) {
+      const e = this._errorInfo, msg = { notAdmin: T.notAdmin, noMatter: T.noMatter }[this._error];
+      body = `<div class="msg">${esc(this._error === "unreadable" ? T.devicesUnreadable(e.count, e.reason) : msg || T.error)}</div>`;
+    } else if (!this._config.demo && !this._mesh) body = `<div class="msg">${esc(T.loading)}</div>`;
     else {
       const d = this._data();
       if (!d) body = `<div class="msg">${esc(T.dcNotFound)}</div>`;

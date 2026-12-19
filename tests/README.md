@@ -3,14 +3,14 @@
 All of them also run on every pull request (GitHub action *Validate*), so you can rely on the results there if you
 cannot run Chrome locally.
 
-All tests run against the **demo mode** – no Home Assistant is needed. Changes that touch loading real data
+Almost all tests run against the **demo mode** – no Home Assistant is needed. Changes that touch loading real data
 (`src/data.js`, the live subscription, the border router or Wi-Fi data) must still be tested by hand in a real
 Home Assistant.
 
 | Test | What it checks | Needs |
 |---|---|---|
 | `check-i18n.js` | No unknown keys, matching types, text functions work; missing keys are listed (they fall back to English) – `--strict` fails on them | Node |
-| `smoke_test.py` | Clicks through every feature in demo mode and fails on any JavaScript error: hints over a time window (window, Done / Show again, `?hintdays`), network panel (tabs, chattiest devices, routers the mesh depends on, what if a router fails, device table sort and filter, marking devices on the map), hints, search, detail panels (device, Wi-Fi), battery forecast, trends (charts, latest value, tap), identify button, toolbar (⋯ menu, legend, pressed state, phone width), image export (with names and anonymised), mesh health (overview, report, unknown factors on an Apple-only network), text report (anonymised without names or addresses, with names, copy, Esc), response times on the map (toggle, legend, values drawn), sound (with a fake audio engine: tones and rate limit), pause, change log, ambient mode, `?nowifi`, Apple-only network (`?demo=apple`), two devices with the same hardware address (`?demo=dupaddr`), a router that is not a Matter device with the option `routers` (`?demo=extender`), French texts, error message without Home Assistant | Python, Chrome |
+| `smoke_test.py` | Clicks through every feature in demo mode and fails on any JavaScript error: hints over a time window (window, Done / Show again, `?hintdays`), network panel (tabs, chattiest devices, routers the mesh depends on, what if a router fails, device table sort and filter, marking devices on the map), hints, search, detail panels (device, Wi-Fi), battery forecast, trends (charts, latest value, tap), identify button, toolbar (⋯ menu, legend, pressed state, phone width), image export (with names and anonymised), mesh health (overview, report, unknown factors on an Apple-only network), text report (anonymised without names or addresses, with names, copy, Esc), response times on the map (toggle, legend, values drawn), sound (with a fake audio engine: tones and rate limit), pause, change log, ambient mode, `?nowifi`, Apple-only network (`?demo=apple`), two devices with the same hardware address (`?demo=dupaddr`), a router that is not a Matter device with the option `routers` (`?demo=extender`), French texts, error message without Home Assistant, loading from a simulated Home Assistant (`tests/hass.html`: diagnostics with and without hidden addresses, unreadable devices) | Python, Chrome |
 | `visual_test.py` | Pixel checks: mesh centered after normal load, after switching the room view off and after a double-click on empty space; double-click on a router | Python, Chrome, Pillow |
 
 ## Run

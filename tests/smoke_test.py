@@ -364,6 +364,24 @@ async def other_pages(r):
         rep = await b.js(f"{G}('reporttext').value")
         r.check("option routers: the anonymised report does not show the names", "Garage" not in rep and "Hall hub" not in rep, rep[:200])
         r.errors("router that is not a Matter device", b.errors)
+    # loading from a simulated Home Assistant: Matter diagnostics with and without hidden addresses (#161)
+    for mode, what in (("plain", "addresses in the diagnostics"), ("redacted", "hidden addresses, from the network topology"), ("oldserver", "hidden addresses, older Matter server")):
+        async with Browser() as b:
+            await b.open(f"tests/hass.html?{mode}", wait=8)
+            S = "document.getElementById('map').shadowRoot"
+            status = await b.js(f"{S}.getElementById('status').textContent")
+            r.check(f"simulated Home Assistant, {what}: devices on the map", "2 devices" in status and await b.js(f"!{S}.getElementById('err')"), status)
+            dc = await b.js("document.getElementById('dev').shadowRoot.textContent")
+            r.check(f"simulated Home Assistant, {what}: device card names the parent", "Hall plug · -60 dBm" in dc, dc[-160:])
+            calls = await b.js("window.__calls")
+            want = {"plain": (0, 0), "redacted": (2, 0), "oldserver": (2, 6)}[mode]   # map and device card load once each
+            r.check(f"simulated Home Assistant, {what}: only the calls needed", (calls.get("matter/network_topology", 0), calls.get("matter/node_diagnostics", 0)) == want, str(calls))
+            r.errors(f"simulated Home Assistant, {what}", b.errors)
+    async with Browser() as b:
+        await b.open("tests/hass.html?broken", wait=5)
+        for el in ("map", "dev"):
+            t = await b.js(f"document.getElementById('{el}').shadowRoot.textContent")
+            r.check(f"unreadable devices: the reason is shown ({el})", "the data of 3 could not be read (diagnostics 500)" in t, t[-200:])
     async with Browser() as b:
         await b.open("dist/thread-pulse.html?lang=en", wait=3)
         err = await b.js("document.getElementById('err') ? document.getElementById('err').textContent : ''")

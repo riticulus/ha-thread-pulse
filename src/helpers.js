@@ -3,7 +3,7 @@
 import { MDI } from "./icons.js";
 import { VERSION } from "./version.js";
 import { textFor } from "./i18n/index.js";
-import { fetchDiagnostics, hex16 } from "./matter.js";
+import { hex16, readNode } from "./matter.js";
 
 export default function install(tp) {
   const { $, AMBIENT, host, opts, root } = tp;
@@ -144,9 +144,9 @@ export default function install(tp) {
     }
     throw new Error(tp.T.noHa);
   }
-  async function diag(hass, entry, devId) {
+  async function diag(hass, entry, devId, shared) {
     try {
-      return await fetchDiagnostics(hass, entry, devId);
+      return await readNode(hass, entry, devId, shared);
     } catch (e) {
       if (e.status === 401 || e.status === 403) throw Object.assign(new Error(tp.T.notAdmin), { fatal: true });
       throw e;

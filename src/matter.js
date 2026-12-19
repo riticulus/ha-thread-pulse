@@ -6,7 +6,7 @@ async function token(hass) {
   return hass.auth.accessToken || hass.auth.data.access_token;
 }
 // the cached Matter node of a device; throws an error with .status (401/403: not an administrator)
-export async function fetchDiagnostics(hass, entry, devId) {
+async function fetchDiagnostics(hass, entry, devId) {
   const r = await fetch(`/api/diagnostics/config_entry/${entry}/device/${devId}`, {
     headers: { Authorization: "Bearer " + (await token(hass)) },
   });
@@ -14,6 +14,54 @@ export async function fetchDiagnostics(hass, entry, devId) {
   // Thread addresses are 64-bit numbers: keep them exact by turning them into strings before parsing
   const txt = (await r.text()).replace(/"0":\s*(\d{15,})/g, '"0":"$1"').replace(/"0\/53\/4":\s*(\d+)/, '"0/53/4":"$1"');
   return JSON.parse(txt).data.node;
+}
+// Home Assistant (after 2026.12) hides values in the diagnostics that identify a device or the network, among them the
+// network interfaces, which hold the Thread address, and the network name and ids (home-assistant/core#198099, issue
+// #161). readNode() puts them back from two other commands, which also only read what the Matter server has cached:
+// the network topology (one call for all devices, needs a Matter server with schema 13) and, for devices it does not
+// cover, the node diagnostics Home Assistant shows on its device page. `shared`: one object per load, so the topology is
+// loaded once. The PAN ID is in neither and stays unknown.
+const REDACTED = "**REDACTED**";
+const IF_TYPE = { wifi: 1, ethernet: 2, thread: 4 }; // Matter interface types
+const isExt = s => /^[0-9a-f]{16}$/.test(s);
+const plainHex = s =>
+  String(s || "")
+    .replace(/:/g, "")
+    .toLowerCase();
+async function topologyByDevice(hass) {
+  try {
+    const t = await hass.callWS({ type: "matter/network_topology" });
+    return Object.fromEntries(t.nodes.filter(n => n.ha_device_id).map(n => [n.ha_device_id, n]));
+  } catch (e) {
+    return {}; // older Matter server or Home Assistant
+  }
+}
+export async function readNode(hass, entry, devId, shared) {
+  const node = await fetchDiagnostics(hass, entry, devId),
+    a = node.attributes || {};
+  const hidden = ["0/51/0", "0/53/2", "0/53/3", "0/53/4"].filter(k => a[k] === REDACTED);
+  if (!hidden.length) return node;
+  shared.topology = shared.topology || topologyByDevice(hass);
+  const t = (await shared.topology)[devId] || {};
+  let type = t.network_type,
+    ext = plainHex(t.ext_address),
+    name = t.network_name || null;
+  if (hidden.includes("0/51/0")) {
+    if (!IF_TYPE[type] || (type === "thread" && !isExt(ext))) {
+      const d = await hass.callWS({ type: "matter/node_diagnostics", device_id: devId });
+      type = d.network_type;
+      ext = plainHex(d.mac_address);
+      name = name || d.network_name || null;
+    }
+    if (!IF_TYPE[type] || (type === "thread" && !isExt(ext))) throw new Error("no network address");
+    const iface = { 7: IF_TYPE[type] };
+    if (type === "thread") iface["4"] = btoa(String.fromCharCode(...ext.match(/../g).map(x => parseInt(x, 16))));
+    a["0/51/0"] = [iface];
+  }
+  const xpan = plainHex(t.ext_pan_id);
+  const known = { "0/53/2": name, "0/53/4": isExt(xpan) ? BigInt("0x" + xpan).toString() : null }; // decimal, as in the diagnostics
+  for (const k of hidden) if (k !== "0/51/0") a[k] = known[k] || null;
+  return node;
 }
 // The Matter devices in the device registry list (config/device_registry/list) and the owner of every device.
 // Since Home Assistant 2026.8 a device has one config entry in `config_entry_id`; the old list `config_entries` is
