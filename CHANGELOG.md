@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.1] – 2026-12-19
+
 ### Added
 - Thread Pulse as a full page with its own entry in the sidebar: a dashboard that contains only `strategy: type: custom:thread-pulse` shows the map over the whole screen, without adding a card or setting a height. The card options can be set there too ([#160](https://github.com/riticulus/ha-thread-pulse/issues/160))
 
@@ -163,7 +165,8 @@ Thanks to @oxmo75 for testing 1.5.0 on a real Apple-only network and for the ana
 - Demo mode (`?demo`) that works without Home Assistant
 - Readable (unminified) vis-network build
 
-[Unreleased]: https://github.com/riticulus/ha-thread-pulse/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/riticulus/ha-thread-pulse/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/riticulus/ha-thread-pulse/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/riticulus/ha-thread-pulse/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/riticulus/ha-thread-pulse/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/riticulus/ha-thread-pulse/compare/v1.6.0...v1.7.0
