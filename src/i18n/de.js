@@ -336,6 +336,8 @@ export const TEXT_DE = {
   notAdmin: "Home Assistant hat die Anfrage abgelehnt. Thread Pulse braucht einen Benutzer mit Administratorrechten.",
   noMatter: "Die Matter-Integration ist in diesem Home Assistant nicht eingerichtet.",
   noDevices: "Keine Matter-Geräte im Thread-Netz gefunden.",
+  devicesUnreadable: (n, why) =>
+    `Matter-Geräte wurden gefunden, aber die Daten von ${n} konnten nicht gelesen werden (${why}). Details stehen in der Browser-Konsole.`,
   demo: "DEMO",
   tapHint: "Gerät antippen für Details",
   secDevice: "Gerät",

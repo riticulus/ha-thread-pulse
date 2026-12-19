@@ -341,6 +341,8 @@ export const TEXT_NL = {
   notAdmin: "Home Assistant heeft het verzoek geweigerd. Thread Pulse heeft een gebruiker met beheerdersrechten nodig.",
   noMatter: "De Matter-integratie is in deze Home Assistant niet ingesteld.",
   noDevices: "Geen Matter-apparaten op Thread gevonden.",
+  devicesUnreadable: (n, why) =>
+    `Er zijn Matter-apparaten gevonden, maar de gegevens van ${n} konden niet worden gelezen (${why}). Details staan in de browserconsole.`,
   demo: "DEMO",
   tapHint: "Tik op een apparaat voor details",
   secDevice: "Apparaat",

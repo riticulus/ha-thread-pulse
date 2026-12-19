@@ -48,7 +48,7 @@ type: custom:thread-pulse-card
 
 ### Full page in the sidebar
 
-*(from the version after 1.8.0)* Thread Pulse can fill a dashboard of its own, with an entry in the sidebar. It needs the card file installed with HACS or by hand (A or B in [Installation](Installation)).
+*(from version 1.8.1)* Thread Pulse can fill a dashboard of its own, with an entry in the sidebar. It needs the card file installed with HACS or by hand (A or B in [Installation](Installation)).
 
 1. *Settings → Dashboards → Add dashboard*. If **Thread Pulse** is offered there, choose it, keep *Show in sidebar* on and create the dashboard – done.
 2. Otherwise create a **new dashboard from scratch** with *Show in sidebar* on and open it.

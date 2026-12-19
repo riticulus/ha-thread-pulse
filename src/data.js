@@ -40,11 +40,13 @@ export default function install(tp) {
     const st = $("status");
     const nodes = [],
       wifi = [];
+    const shared = {}, // for this load, see readNode()
+      failed = []; // errors of devices that could not be read
     let done = 0;
     await Promise.all(
       devs.map(async d => {
         try {
-          const node = await diag(hass, entry, d.id),
+          const node = await diag(hass, entry, d.id, shared),
             a = node.attributes;
           const iface = (a["0/51/0"] || []).find(x => x["7"] === 4); // interface type 4 = Thread
           if (!iface || a["0/53/1"] === undefined) {
@@ -124,11 +126,16 @@ export default function install(tp) {
         } catch (e) {
           if (e.fatal) throw e;
           console.warn("Thread Pulse:", d.name, e);
+          failed.push(e);
         }
         st.textContent = `${tp.T.loading} ${++done}/${devs.length}`;
       }),
     );
-    if (!nodes.length) throw Object.assign(new Error(tp.T.noDevices), { fatal: true });
+    if (!nodes.length) {
+      // "no devices" only if that is true – not when they exist but reading them failed (issue #161)
+      const msg = failed.length ? tp.T.devicesUnreadable(failed.length, failed[0].message || "?") : tp.T.noDevices;
+      throw Object.assign(new Error(msg), { fatal: true });
+    }
     let brExt = null,
       otbr = null,
       datasets = [];
