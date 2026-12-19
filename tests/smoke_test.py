@@ -348,6 +348,17 @@ async def other_pages(r):
             return [t([{ address: 1234567812345678, name: 'x' }]), t([{ address: 'ba10', name: 'x' }]), t([{ address: 'BA:10:71:A9:A6:F2:96:A1', name: 'x', border_router: true }]), t(undefined)]; })()""")
         r.check("card file: wrong entries of the option routers are configuration errors", "in quotes" in cfg[0] and "16 hex digits" in cfg[1] and cfg[2] == "ok" and cfg[3] == "ok", str(cfg))
         r.errors("card file", b.errors)
+    async with Browser() as b:                # dashboard strategy: the map as a full page (#160)
+        await b.open("tests/strategy.html", wait=8)
+        S = "document.getElementById('card').shadowRoot"
+        d = await b.js("window.__default")
+        r.check("dashboard strategy: one full-page view with the map", len(d["views"]) == 1 and d["views"][0]["type"] == "panel" and [c["type"] for c in d["views"][0]["cards"]] == ["custom:thread-pulse-card"], str(d))
+        r.check("dashboard strategy: options are passed to the card", await b.js("(c => c.demo === true && c.language === 'en')(window.__dashboard.views[0].cards[0])"))
+        r.check("dashboard strategy: the generated card draws the map", await b.js(f"!!{S}.querySelector('#net canvas') && {S}.getElementById('status').textContent.startsWith('DEMO')"))
+        size = await b.js("[document.getElementById('card').offsetHeight + 56, innerHeight, document.documentElement.scrollHeight]")
+        r.check("dashboard strategy: the map fills the screen below the header, without scrolling", size[0] == size[1] == size[2], str(size))
+        r.check("dashboard strategy: listed once for the Add dashboard dialog", await b.js("window.customStrategies.filter(s => s.type === 'thread-pulse' && s.strategyType === 'dashboard').length") == 1)
+        r.errors("dashboard strategy", b.errors)
     async with Browser(init_script=CAPTURE) as b:     # a router that is not a Matter device, no OpenThread add-on (#117)
         LABELS = "(() => { window.__texts = []; window.__rec = true; document.getElementById('heatbtn').click(); document.getElementById('heatbtn').click(); window.__rec = false; return window.__texts; })()"
         await b.open("dist/thread-pulse.html?demo=extender&lang=en", wait=10)

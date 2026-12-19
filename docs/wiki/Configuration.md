@@ -46,9 +46,32 @@ The address needs quotes because YAML reads some addresses as numbers and change
 type: custom:thread-pulse-card
 ```
 
+### Full page in the sidebar
+
+*(from the version after 1.8.0)* Thread Pulse can fill a dashboard of its own, with an entry in the sidebar. It needs the card file installed with HACS or by hand (A or B in [Installation](Installation)).
+
+1. *Settings → Dashboards → Add dashboard*. If **Thread Pulse** is offered there, choose it, keep *Show in sidebar* on and create the dashboard – done.
+2. Otherwise create a **new dashboard from scratch** with *Show in sidebar* on and open it.
+3. *Edit dashboard → ⋮ → Raw configuration editor*, replace everything with these two lines and save:
+
+   ```yaml
+   strategy:
+     type: custom:thread-pulse
+   ```
+
+The [card options](#card-options) go next to `type`; without `height` the map fills the screen below the header:
+
+```yaml
+strategy:
+  type: custom:thread-pulse
+  show_wifi: false
+```
+
+Use a new dashboard for this: the raw configuration editor replaces everything that is on the dashboard.
+
 ### Full-screen view (panel view)
 
-A panel view shows a single card over the whole width. Set the height so that the map fills the screen below the header:
+To have the map as one view of an existing dashboard, use a panel view: it shows a single card over the whole width. Set the height so that the map fills the screen below the header:
 
 ```yaml
 views:

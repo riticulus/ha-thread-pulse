@@ -109,6 +109,17 @@ height: calc(100vh - 120px)
 
 In a *sections* view the card can be resized like other cards; in a *panel* view set `height` so it fills the screen.
 
+**Full page in the sidebar** (not in a release yet): instead of adding the card to a dashboard, give Thread Pulse a dashboard of its own.
+
+1. *Settings → Dashboards → Add dashboard*. If **Thread Pulse** is offered there, choose it, keep *Show in sidebar* on and create the dashboard – done.
+2. Otherwise create a **new dashboard from scratch** with *Show in sidebar* on and open it.
+3. *Edit dashboard → ⋮ → Raw configuration editor*, replace everything with these two lines and save:
+
+   ```yaml
+   strategy:
+     type: custom:thread-pulse
+   ```
+
 ### B) Dashboard card, manual installation
 
 1. From the [latest release](https://github.com/riticulus/ha-thread-pulse/releases/latest) download **Source code (zip)**, unpack it and copy `dist/ha-thread-pulse.js` and `dist/thread-pulse-vis-network.js` into `/config/www/`.

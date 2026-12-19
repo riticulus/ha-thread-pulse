@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Thread Pulse as a full page with its own entry in the sidebar: a dashboard that contains only `strategy: type: custom:thread-pulse` shows the map over the whole screen, without adding a card or setting a height. The card options can be set there too ([#160](https://github.com/riticulus/ha-thread-pulse/issues/160))
+
 ### Changed
 - Thread Pulse is in the default list of HACS: the installation in the README and the user guide now starts with searching for Thread Pulse in HACS instead of adding a custom repository ([hacs/default#11850](https://github.com/hacs/default/pull/11850))
 

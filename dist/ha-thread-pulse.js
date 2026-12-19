@@ -7414,6 +7414,44 @@ if (!window.customCards.some((c) => c.type === "thread-pulse-device-card"))
     documentationURL: "https://github.com/riticulus/ha-thread-pulse/wiki/Device-Card"
   });
 
+// src/strategy.js
+var HEIGHT = "calc(100vh - var(--header-height, 56px))";
+var ICON = "mdi:access-point-network";
+var ThreadPulseDashboardStrategy = class extends HTMLElement {
+  // title and icon suggested in the "Add dashboard" dialog
+  static getCreateSuggestions() {
+    return { title: "Thread Pulse", icon: ICON };
+  }
+  static async generate(config) {
+    const options = { ...config };
+    delete options.type;
+    return {
+      title: "Thread Pulse",
+      views: [
+        {
+          title: "Thread Pulse",
+          path: "map",
+          icon: ICON,
+          type: "panel",
+          cards: [{ height: HEIGHT, ...options, type: "custom:thread-pulse-card" }]
+        }
+      ]
+    };
+  }
+};
+ThreadPulseDashboardStrategy.noEditor = true;
+if (!customElements.get("ll-strategy-dashboard-thread-pulse"))
+  customElements.define("ll-strategy-dashboard-thread-pulse", ThreadPulseDashboardStrategy);
+window.customStrategies = window.customStrategies || [];
+if (!window.customStrategies.some((s) => s.type === "thread-pulse" && s.strategyType === "dashboard"))
+  window.customStrategies.push({
+    type: "thread-pulse",
+    strategyType: "dashboard",
+    name: "Thread Pulse",
+    description: "Live map of your Thread network as a full page.",
+    documentationURL: "https://github.com/riticulus/ha-thread-pulse"
+  });
+
 // src/card.js
 var TP_BASE = new URL(".", import.meta.url).href;
 var tpVisPromise = null;

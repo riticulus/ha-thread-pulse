@@ -51,6 +51,7 @@ All source code is in `src/`, one ES module per topic. [esbuild](https://esbuild
 | `src/start.js` | Start-up and the public API (`destroy`, `theme`) |
 | `src/standalone.js`, `src/standalone.html` | Shell of the standalone page (iframe): reads URL parameters; the HTML is the template the bundle is placed in |
 | `src/card.js` | Shell of the dashboard card `custom:thread-pulse-card`: options, visual editor, loading the graph library |
+| `src/strategy.js` | Dashboard strategy `custom:thread-pulse` (#160): a dashboard with the map as a full page; in the same file as the card |
 
 ### How the parts fit together
 

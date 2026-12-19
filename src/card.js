@@ -5,6 +5,7 @@ import { VERSION } from "./version.js";
 import { createThreadPulse } from "./core.js";
 import { parseRouters } from "./routercfg.js";
 import "./devicecard.js"; // <thread-pulse-device-card> (#126), in the same file
+import "./strategy.js"; // dashboard strategy custom:thread-pulse (#160), in the same file
 
 // The graph library is loaded only when a card is actually shown, from the same folder as this file.
 const TP_BASE = new URL(".", import.meta.url).href;

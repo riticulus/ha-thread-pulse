@@ -27,7 +27,7 @@ Thread Pulse is in the default list of HACS – no custom repository needed.
 3. **Reload the browser** when HACS asks for it (on phones: close and reopen the Companion app).
 4. Edit a dashboard → **Add card** → search for **Thread Pulse**.
 
-HACS registers the card as a dashboard resource automatically. Continue with [Configuration](Configuration).
+HACS registers the card as a dashboard resource automatically. Continue with [Configuration](Configuration) – or show the map as a [full page in the sidebar](Configuration#full-page-in-the-sidebar).
 
 ### Updating with HACS
 

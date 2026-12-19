@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Test page for the dashboard strategy (issue #160): builds the dashboard the way Home Assistant does, with a 56 px
+     header – used by smoke_test.py. Open /tests/strategy.html from a local web server. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Thread Pulse dashboard strategy test</title></head>
+<body style="margin:0;--header-height:56px">
+<div style="height:56px;background:#03a9f4"></div>
+<script type="module">
+  import "../dist/ha-thread-pulse.js";
+  const hass = { themes: { darkMode: false }, language: "en", states: {}, config: { version: "test" } };
+  const strategy = customElements.get("ll-strategy-dashboard-thread-pulse");
+  window.__default = await strategy.generate({ type: "custom:thread-pulse" }, hass);
+  window.__dashboard = await strategy.generate(Object.freeze({ type: "custom:thread-pulse", demo: true, language: "en" }), hass);
+  const config = window.__dashboard.views[0].cards[0];
+  const card = document.createElement(config.type.replace("custom:", ""));
+  card.id = "card";
+  card.setConfig(config);
+  card.hass = hass;
+  document.body.appendChild(card);
+</script>
+</body>
+</html>
