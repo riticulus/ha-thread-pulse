@@ -8,6 +8,7 @@ Thread Pulse runs completely **in your browser**, inside your Home Assistant das
 |---|---|
 | Matter devices, names, areas | Home Assistant device, entity and area registry |
 | Thread role, neighbours, signal strength, routes, stability counters | *Thread Network Diagnostics* cluster of each Matter device, taken from Home Assistant's **cached** Matter diagnostics |
+| Thread address, network name and ID, where Home Assistant hides them in the diagnostics | Home Assistant's Matter network map (`matter/network_topology`), or `matter/node_diagnostics` with an older Matter Server – also cached data |
 | Manufacturer, model, firmware, hardware | *Basic Information* cluster (same source) |
 | Restarts, last restart reason | *General Diagnostics* cluster (same source) |
 | Battery type | *Power Source* cluster (same source) |

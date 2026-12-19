@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- Test page: the map and the device card load from a simulated Home Assistant – used by smoke_test.py (issue #161).
+     ?plain: addresses in the diagnostics · ?redacted: hidden, with network topology · ?oldserver: hidden, without
+     topology · ?broken: reading every device fails. Open /tests/hass.html from a local web server. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Thread Pulse with a simulated Home Assistant</title></head>
+<body style="margin:0">
+<thread-pulse-card id="map" style="display:block;height:700px"></thread-pulse-card>
+<thread-pulse-device-card id="dev"></thread-pulse-device-card>
+<script type="module">
+  import "../dist/ha-thread-pulse.js";
+  const mode = location.search.slice(1) || "plain", hide = mode === "redacted" || mode === "oldserver";
+  const b64 = hex => btoa(String.fromCharCode(...hex.match(/../g).map(x => parseInt(x, 16))));
+  const XPAN = "dead00beef00cafe";
+  // the 64-bit addresses must stay exact: the JSON is written by hand with BigInt values
+  const nb = (ext, rssi, child) => `{"0":${BigInt("0x" + ext)},"1":10,"2":1024,"5":3,"6":${rssi},"7":${rssi},"10":true,"13":${child}}`;
+  const DEVS = {
+    plug: { name: "Hall plug", type: "thread", ext: "f2a0c0de00001001", role: 6, neigh: nb("f2a0c0de00002002", -60, true) },
+    door: { name: "Front door", type: "thread", ext: "f2a0c0de00002002", role: 2, neigh: nb("f2a0c0de00001001", -60, false) },
+    lamp: { name: "Wi-Fi lamp", type: "wifi", ext: "a0b0c0d0e0f0" },
+  };
+  const R = '"**REDACTED**"';
+  const diagnostics = d => {
+    const iface = hide ? R : JSON.stringify([{ 0: "if", 1: true, 4: b64(d.ext), 7: d.type === "thread" ? 4 : 1 }]);
+    const thread = d.type !== "thread" ? "" : `,"0/53/0":15,"0/53/1":${d.role},"0/53/2":${hide ? R : '"home"'},"0/53/3":${hide ? R : 4660},` +
+      `"0/53/4":${hide ? R : BigInt("0x" + XPAN)},"0/53/7":[${d.neigh}],"0/53/8":[]`;
+    return `{"data":{"node":{"available":true,"attributes":{"0/51/0":${iface}${thread}}}}}`;
+  };
+  const calls = (window.__calls = {});
+  const answers = {
+    "config_entries/get": () => [{ entry_id: "m1" }],
+    "config/device_registry/list": () => Object.entries(DEVS).map(([id, d]) => ({ id, name: d.name, config_entry_id: "m1" })),
+    "config/entity_registry/list": () => [],
+    "config/area_registry/list": () => [],
+    "matter/network_topology": () => {
+      if (mode !== "redacted") throw { code: "not_supported", message: "schema version 13" };
+      return { nodes: Object.entries(DEVS).map(([id, d]) => ({ ha_device_id: id, network_type: d.type, network_name: "home",
+        ext_address: d.type === "thread" ? d.ext.toUpperCase() : null, ext_pan_id: d.type === "thread" ? XPAN.toUpperCase() : null })), connections: [] };
+    },
+    "matter/node_diagnostics": m => ({ network_type: DEVS[m.device_id].type, network_name: "home", mac_address: DEVS[m.device_id].ext.match(/../g).join(":") }),
+  };
+  const realFetch = window.fetch;
+  window.fetch = async (url, o) => {
+    const m = /^\/api\/diagnostics\/config_entry\/m1\/device\/(\w+)$/.exec(url);
+    if (!m) return realFetch(url, o);
+    return mode === "broken" ? new Response("", { status: 500 }) : new Response(diagnostics(DEVS[m[1]]));
+  };
+  const hass = {
+    language: "en", themes: { darkMode: false }, config: { version: "test" }, states: {}, entities: {}, areas: {}, user: { id: "u" },
+    auth: { expired: false, accessToken: "x" },
+    connection: { subscribeEvents: async () => () => {}, subscribeMessage: async () => () => {}, addEventListener() {}, removeEventListener() {} },
+    callWS: async m => {
+      calls[m.type] = (calls[m.type] || 0) + 1;
+      if (!answers[m.type]) throw { code: "unknown_command", message: m.type };
+      return answers[m.type](m);
+    },
+  };
+  const map = document.getElementById("map"), dev = document.getElementById("dev");
+  map.setConfig({ language: "en" });
+  dev.setConfig({ device: "door", language: "en" });
+  map.hass = dev.hass = hass;
+</script>
+</body>
+</html>

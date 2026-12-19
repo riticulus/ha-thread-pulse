@@ -6,7 +6,7 @@
 // history the map stores in Home Assistant, and the battery statistics. All device cards on a page share one load,
 // refreshed at most every 5 minutes – like the map, nothing is queried from the devices themselves.
 import { textFor } from "./i18n/index.js";
-import { fetchDiagnostics, hex16, matterDevices, threadAddressOf, typeOfRole } from "./matter.js";
+import { hex16, matterDevices, readNode, threadAddressOf, typeOfRole } from "./matter.js";
 import { batteryStatistics, forecastFrom } from "./forecast.js";
 import { SIG_KEY, TREND_H, hourNow, unpackSig } from "./signalstore.js";
 
@@ -23,14 +23,18 @@ async function loadMesh(hass) {
   const devReg = await hass.callWS({ type: "config/device_registry/list" });
   const { devices, ownerOf } = matterDevices(devReg, entry);
   const devs = {},
-    byExt = {};
+    byExt = {},
+    shared = {}, // for this load, see readNode()
+    failed = [];
   await Promise.all(
     devices.map(async d => {
       let node;
       try {
-        node = await fetchDiagnostics(hass, entry, d.id);
+        node = await readNode(hass, entry, d.id, shared);
       } catch (e) {
         if (e.status === 401 || e.status === 403) throw Object.assign(e, { code: "notAdmin" });
+        console.warn("Thread Pulse device card:", d.name, e);
+        failed.push(e);
         return; // one device without diagnostics does not stop the others
       }
       const ext = threadAddressOf(node),
@@ -48,6 +52,12 @@ async function loadMesh(hass) {
       if (ext) byExt[ext] = d.id;
     }),
   );
+  if (failed.length && !Object.keys(devs).length)
+    throw Object.assign(new Error("no device could be read"), {
+      code: "unreadable",
+      count: failed.length,
+      reason: failed[0].message || "?",
+    });
   let brExt = null;
   try {
     brExt = Object.values(await hass.callWS({ type: "otbr/info" }))[0].extended_address.toLowerCase();
@@ -214,6 +224,7 @@ class ThreadPulseDeviceCard extends HTMLElement {
       await this._loadBattery();
     } catch (e) {
       this._error = e.code || "error";
+      this._errorInfo = e;
       console.warn("Thread Pulse device card:", e);
     }
     this._render();
@@ -281,9 +292,11 @@ class ThreadPulseDeviceCard extends HTMLElement {
     if (!this._config) return;
     const T = this._T;
     let body;
-    if (this._error)
-      body = `<div class="msg">${esc(this._error === "notAdmin" ? T.notAdmin : this._error === "noMatter" ? T.noMatter : T.error)}</div>`;
-    else if (!this._config.demo && !this._mesh) body = `<div class="msg">${esc(T.loading)}</div>`;
+    if (this._error) {
+      const e = this._errorInfo,
+        msg = { notAdmin: T.notAdmin, noMatter: T.noMatter }[this._error];
+      body = `<div class="msg">${esc(this._error === "unreadable" ? T.devicesUnreadable(e.count, e.reason) : msg || T.error)}</div>`;
+    } else if (!this._config.demo && !this._mesh) body = `<div class="msg">${esc(T.loading)}</div>`;
     else {
       const d = this._data();
       if (!d) body = `<div class="msg">${esc(T.dcNotFound)}</div>`;

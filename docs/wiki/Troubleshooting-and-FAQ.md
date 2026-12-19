@@ -12,7 +12,11 @@ Thread Pulse only shows Matter devices. Set up the Matter integration first.
 
 ### "No Matter devices on Thread were found."
 
-The Matter integration exists, but none of its devices uses Thread (e.g. only Wi-Fi Matter devices).
+The Matter integration exists, but none of its devices uses Thread (e.g. only Wi-Fi Matter devices). Up to version 1.8.0 this message also appeared when devices exist but could not be read – see the next entry.
+
+### "Matter devices were found, but the data of … could not be read"
+
+Home Assistant knows Matter devices, but none of them on Thread could be read. The text in brackets is the first error. Check that the Matter integration and the Matter Server are running, then reload the page. If it stays, please [open an issue](https://github.com/riticulus/ha-thread-pulse/issues/new?template=bug_report.yml) with the lines of the browser console (F12 → *Console*) that start with `Thread Pulse:`, and your versions of Home Assistant and the Matter Server.
 
 ### "No connection to Home Assistant …"
 
