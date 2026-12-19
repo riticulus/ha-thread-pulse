@@ -118,7 +118,7 @@ def notes(version):
     print(body)
     print(f"""
 **Install / update**
-- **HACS:** Thread Pulse shows the update to {version} – install it and reload the browser. New installation: HACS → ⋮ → Custom repositories → `{REPO}`, type *Dashboard*.
+- **HACS:** Thread Pulse shows the update to {version} – install it and reload the browser. New installation: search for *Thread Pulse* in HACS.
 - **Manual card:** download *Source code (zip)* below, copy `dist/ha-thread-pulse.js` and `dist/thread-pulse-vis-network.js` to `/config/www/`.
 - **Standalone page:** from *Source code (zip)*, copy `dist/thread-pulse.html` and `dist/thread-pulse-vis-network.js` to `/config/www/` and raise `?v=` in the card URL.
 
