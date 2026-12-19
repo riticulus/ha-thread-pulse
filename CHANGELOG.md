@@ -5,12 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Fixed
-- Coming Home Assistant versions hide the network addresses of the devices in the Matter diagnostics ([home-assistant/core#198099](https://github.com/home-assistant/core/pull/198099)), which left the map and the device card without any device. Thread Pulse now takes the hidden values from Home Assistant's Matter network map, or from the node diagnostics with an older Matter Server – both without querying the devices ([#161](https://github.com/riticulus/ha-thread-pulse/issues/161))
-- When Matter devices exist but none could be read, the map and the device card now say so and show the reason, instead of *No Matter devices on Thread were found* ([#161](https://github.com/riticulus/ha-thread-pulse/issues/161))
+### Added
+- Thread Pulse as a full page with its own entry in the sidebar: a dashboard that contains only `strategy: type: custom:thread-pulse` shows the map over the whole screen, without adding a card or setting a height. The card options can be set there too ([#160](https://github.com/riticulus/ha-thread-pulse/issues/160))
 
 ### Changed
 - Thread Pulse is in the default list of HACS: the installation in the README and the user guide now starts with searching for Thread Pulse in HACS instead of adding a custom repository ([hacs/default#11850](https://github.com/hacs/default/pull/11850))
+
+### Fixed
+- Coming Home Assistant versions hide the network addresses of the devices in the Matter diagnostics ([home-assistant/core#198099](https://github.com/home-assistant/core/pull/198099)), which left the map and the device card without any device. Thread Pulse now takes the hidden values from Home Assistant's Matter network map, or from the node diagnostics with an older Matter Server – both without querying the devices ([#161](https://github.com/riticulus/ha-thread-pulse/issues/161))
+- When Matter devices exist but none could be read, the map and the device card now say so and show the reason, instead of *No Matter devices on Thread were found* ([#161](https://github.com/riticulus/ha-thread-pulse/issues/161))
 
 ## [1.8.0] – 2026-11-26
 
