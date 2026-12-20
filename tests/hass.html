@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- Test page: the map and the device card load from a simulated Home Assistant – used by smoke_test.py (issue #161).
      ?plain: addresses in the diagnostics · ?redacted: hidden, with network topology · ?oldserver: hidden, without
-     topology · ?broken: reading every device fails. Open /tests/hass.html from a local web server. -->
+     topology · ?broken: reading every device fails · ?ignored: an ignored and a disabled Matter entry come first ·
+     ?onlyignored: no other entry · ?skipped: no device is recognised as a Thread device · ?empty: no devices. Open /tests/hass.html from a local web server. -->
 <html lang="en">
 <head><meta charset="utf-8"><title>Thread Pulse with a simulated Home Assistant</title></head>
 <body style="margin:0">
@@ -21,6 +22,8 @@
   };
   const R = '"**REDACTED**"';
   const diagnostics = d => {
+    if (mode === "skipped" && d.type === "thread") // a Thread interface without Thread diagnostics, and no interfaces at all
+      return JSON.stringify({ data: { node: { available: true, attributes: d.role === 6 ? { "0/51/0": [{ 4: b64(d.ext), 7: 4 }] } : {} } } });
     const iface = hide ? R : JSON.stringify([{ 0: "if", 1: true, 4: b64(d.ext), 7: d.type === "thread" ? 4 : 1 }]);
     const thread = d.type !== "thread" ? "" : `,"0/53/0":15,"0/53/1":${d.role},"0/53/2":${hide ? R : '"home"'},"0/53/3":${hide ? R : 4660},` +
       `"0/53/4":${hide ? R : BigInt("0x" + XPAN)},"0/53/7":[${d.neigh}],"0/53/8":[]`;
@@ -28,8 +31,13 @@
   };
   const calls = (window.__calls = {});
   const answers = {
-    "config_entries/get": () => [{ entry_id: "m1" }],
-    "config/device_registry/list": () => Object.entries(DEVS).map(([id, d]) => ({ id, name: d.name, config_entry_id: "m1" })),
+    "config_entries/get": () => {
+      const ignored = { entry_id: "m0", source: "ignore", disabled_by: null, state: "not_loaded" };
+      const disabled = { entry_id: "m2", source: "user", disabled_by: "user", state: "not_loaded" };
+      const used = { entry_id: "m1", source: "user", disabled_by: null, state: "loaded" };
+      return mode === "ignored" ? [ignored, disabled, used] : mode === "onlyignored" ? [ignored] : [used];
+    },
+    "config/device_registry/list": () => mode === "empty" ? [] : Object.entries(DEVS).map(([id, d]) => ({ id, name: d.name, config_entry_id: "m1" })),
     "config/entity_registry/list": () => [],
     "config/area_registry/list": () => [],
     "matter/network_topology": () => {

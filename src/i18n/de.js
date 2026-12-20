@@ -338,6 +338,11 @@ export const TEXT_DE = {
   noDevices: "Keine Matter-Geräte im Thread-Netz gefunden.",
   devicesUnreadable: (n, why) =>
     `Matter-Geräte wurden gefunden, aber die Daten von ${n} konnten nicht gelesen werden (${why}). Details stehen in der Browser-Konsole.`,
+  devicesFound: (n, wifi, skipped, why) =>
+    `Matter-Geräte in Home Assistant: ${n}` +
+    (wifi ? `, ${wifi} über WLAN oder Ethernet` : "") +
+    (skipped ? `, ${skipped} ohne verwertbare Netzwerkdaten (${why})` : "") +
+    ".",
   demo: "DEMO",
   tapHint: "Gerät antippen für Details",
   secDevice: "Gerät",

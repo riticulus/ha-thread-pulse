@@ -6,7 +6,7 @@
 // history the map stores in Home Assistant, and the battery statistics. All device cards on a page share one load,
 // refreshed at most every 5 minutes – like the map, nothing is queried from the devices themselves.
 import { textFor } from "./i18n/index.js";
-import { hex16, matterDevices, readNode, threadAddressOf, typeOfRole } from "./matter.js";
+import { hex16, matterDevices, matterEntry, readNode, threadAddressOf, typeOfRole } from "./matter.js";
 import { batteryStatistics, forecastFrom } from "./forecast.js";
 import { SIG_KEY, TREND_H, hourNow, unpackSig } from "./signalstore.js";
 
@@ -18,8 +18,9 @@ const meshSlot = { v: null },
 
 async function loadMesh(hass) {
   const entries = await hass.callWS({ type: "config_entries/get", domain: "matter" });
-  if (!entries.length) throw Object.assign(new Error("no matter"), { code: "noMatter" });
-  const entry = entries[0].entry_id;
+  const inUse = matterEntry(entries);
+  if (!inUse) throw Object.assign(new Error("no matter"), { code: "noMatter" });
+  const entry = inUse.entry_id;
   const devReg = await hass.callWS({ type: "config/device_registry/list" });
   const { devices, ownerOf } = matterDevices(devReg, entry);
   const devs = {},

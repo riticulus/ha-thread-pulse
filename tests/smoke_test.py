@@ -376,7 +376,7 @@ async def other_pages(r):
         r.check("option routers: the anonymised report does not show the names", "Garage" not in rep and "Hall hub" not in rep, rep[:200])
         r.errors("router that is not a Matter device", b.errors)
     # loading from a simulated Home Assistant: Matter diagnostics with and without hidden addresses (#161)
-    for mode, what in (("plain", "addresses in the diagnostics"), ("redacted", "hidden addresses, from the network topology"), ("oldserver", "hidden addresses, older Matter server")):
+    for mode, what in (("plain", "addresses in the diagnostics"), ("redacted", "hidden addresses, from the network topology"), ("oldserver", "hidden addresses, older Matter server"), ("ignored", "an ignored and a disabled Matter entry first")):
         async with Browser() as b:
             await b.open(f"tests/hass.html?{mode}", wait=8)
             S = "document.getElementById('map').shadowRoot"
@@ -385,7 +385,7 @@ async def other_pages(r):
             dc = await b.js("document.getElementById('dev').shadowRoot.textContent")
             r.check(f"simulated Home Assistant, {what}: device card names the parent", "Hall plug · -60 dBm" in dc, dc[-160:])
             calls = await b.js("window.__calls")
-            want = {"plain": (0, 0), "redacted": (2, 0), "oldserver": (2, 6)}[mode]   # map and device card load once each
+            want = {"plain": (0, 0), "redacted": (2, 0), "oldserver": (2, 6), "ignored": (0, 0)}[mode]   # map and device card load once each
             r.check(f"simulated Home Assistant, {what}: only the calls needed", (calls.get("matter/network_topology", 0), calls.get("matter/node_diagnostics", 0)) == want, str(calls))
             r.errors(f"simulated Home Assistant, {what}", b.errors)
     async with Browser() as b:
@@ -393,6 +393,14 @@ async def other_pages(r):
         for el in ("map", "dev"):
             t = await b.js(f"document.getElementById('{el}').shadowRoot.textContent")
             r.check(f"unreadable devices: the reason is shown ({el})", "the data of 3 could not be read (diagnostics 500)" in t, t[-200:])
+    # nothing to show: the message names the number of devices and why they were left out (#161)
+    for mode, text in (("skipped", "No Matter devices on Thread were found. Matter devices in Home Assistant: 3, 1 on Wi-Fi or Ethernet, 2 without usable network data ("),
+                       ("empty", "No Matter devices on Thread were found. Matter devices in Home Assistant: 0."),
+                       ("onlyignored", "The Matter integration is not set up in this Home Assistant.")):
+        async with Browser() as b:
+            await b.open(f"tests/hass.html?{mode}", wait=5)
+            t = await b.js("document.getElementById('map').shadowRoot.getElementById('err').textContent")
+            r.check(f"no Thread devices ({mode}): the message says why", text in t and (mode != "skipped" or ("no network interfaces" in t and "no Thread diagnostics" in t)), t[-260:])
     async with Browser() as b:
         await b.open("dist/thread-pulse.html?lang=en", wait=3)
         err = await b.js("document.getElementById('err') ? document.getElementById('err').textContent : ''")

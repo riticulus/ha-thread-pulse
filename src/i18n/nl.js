@@ -343,6 +343,11 @@ export const TEXT_NL = {
   noDevices: "Geen Matter-apparaten op Thread gevonden.",
   devicesUnreadable: (n, why) =>
     `Er zijn Matter-apparaten gevonden, maar de gegevens van ${n} konden niet worden gelezen (${why}). Details staan in de browserconsole.`,
+  devicesFound: (n, wifi, skipped, why) =>
+    `Matter-apparaten in Home Assistant: ${n}` +
+    (wifi ? `, ${wifi} via wifi of ethernet` : "") +
+    (skipped ? `, ${skipped} zonder bruikbare netwerkgegevens (${why})` : "") +
+    ".",
   demo: "DEMO",
   tapHint: "Tik op een apparaat voor details",
   secDevice: "Apparaat",
