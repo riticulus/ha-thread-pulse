@@ -63,6 +63,19 @@ export async function readNode(hass, entry, devId, shared) {
   for (const k of hidden) if (k !== "0/51/0") a[k] = known[k] || null;
   return node;
 }
+// The Matter entry in use, from config_entries/get. The list also contains entries that were ignored when Home Assistant
+// discovered them, and disabled ones – they have no devices, and one of them can be the first (#161). null: none in use.
+export function matterEntry(entries) {
+  const used = entries.filter(e => e.source !== "ignore" && !e.disabled_by);
+  return used.find(e => e.state === "loaded") || used[0] || null;
+}
+// Why a node is neither shown on the map nor as a Wi-Fi / Ethernet device – technical, for the error message and console
+export function skipReason(attributes) {
+  const types = (attributes["0/51/0"] || []).map(x => x["7"]);
+  if (!types.length) return "no network interfaces";
+  if (types.includes(IF_TYPE.thread)) return "no Thread diagnostics";
+  return "network interface type " + [...new Set(types)].join(", ");
+}
 // The Matter devices in the device registry list (config/device_registry/list) and the owner of every device.
 // Since Home Assistant 2026.8 a device has one config entry in `config_entry_id`; the old list `config_entries` is
 // deprecated (removal planned for 2027.8) and missing on child devices (2026.9, `parent_device_id`) – issue #155.

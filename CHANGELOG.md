@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- When no Matter device on Thread is found, the message now says how many Matter devices Home Assistant has, how many of them use Wi-Fi or Ethernet, and why the others were left out ([#161](https://github.com/riticulus/ha-thread-pulse/issues/161))
+
+### Fixed
+- The map and the device card stayed empty when Home Assistant has an ignored or disabled Matter entry besides the one in use and lists it first ([#161](https://github.com/riticulus/ha-thread-pulse/issues/161))
+
 ## [1.8.1] – 2026-12-19
 
 ### Added

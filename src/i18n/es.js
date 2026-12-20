@@ -336,6 +336,11 @@ export const TEXT_ES = {
   noDevices: "No se encontraron dispositivos Matter en Thread.",
   devicesUnreadable: (n, why) =>
     `Se encontraron dispositivos Matter, pero no se pudieron leer los datos de ${n} (${why}). Detalles en la consola del navegador.`,
+  devicesFound: (n, wifi, skipped, why) =>
+    `Dispositivos Matter en Home Assistant: ${n}` +
+    (wifi ? `, ${wifi} por Wi-Fi o Ethernet` : "") +
+    (skipped ? `, ${skipped} sin datos de red utilizables (${why})` : "") +
+    ".",
   demo: "DEMO",
   tapHint: "Toca un dispositivo para ver los detalles",
   secDevice: "Dispositivo",

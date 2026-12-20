@@ -1,7 +1,7 @@
 // Loading the data from Home Assistant (registries, cached Matter diagnostics, border router).
 // Installed by createThreadPulse() (core.js); shared state and functions are on tp.
 
-import { matterDevices, threadAddressOf, typeOfRole } from "./matter.js";
+import { matterDevices, matterEntry, skipReason, threadAddressOf, typeOfRole } from "./matter.js";
 
 export default function install(tp) {
   const { $, diag, getHass, iconFor, setLanguage } = tp;
@@ -18,8 +18,9 @@ export default function install(tp) {
     } catch (e) {
       throw Object.assign(new Error(tp.T.notAdmin), { fatal: true });
     }
-    if (!entries.length) throw Object.assign(new Error(tp.T.noMatter), { fatal: true });
-    const entry = entries[0].entry_id;
+    const inUse = matterEntry(entries);
+    if (!inUse) throw Object.assign(new Error(tp.T.noMatter), { fatal: true });
+    const entry = inUse.entry_id;
     const [devReg, entReg, areaReg] = await Promise.all([
       hass.callWS({ type: "config/device_registry/list" }),
       hass.callWS({ type: "config/entity_registry/list" }),
@@ -41,7 +42,8 @@ export default function install(tp) {
     const nodes = [],
       wifi = [];
     const shared = {}, // for this load, see readNode()
-      failed = []; // errors of devices that could not be read
+      failed = [], // errors of devices that could not be read
+      skipped = []; // reasons of devices that were read, but are neither on Thread nor on Wi-Fi / Ethernet
     let done = 0;
     await Promise.all(
       devs.map(async d => {
@@ -53,7 +55,11 @@ export default function install(tp) {
             // Matter over Wi-Fi (type 1) or Ethernet (type 2): separate group, no Thread data (issue #43)
             const ifs = a["0/51/0"] || [],
               kind = ifs.some(x => x["7"] === 1) ? "wifi" : ifs.some(x => x["7"] === 2) ? "ethernet" : null;
-            if (!kind) return;
+            if (!kind) {
+              skipped.push(skipReason(a));
+              console.warn("Thread Pulse:", d.name, "skipped –", skipReason(a));
+              return;
+            }
             const wents = (entsByDev[d.id] || []).map(id => ({
               domain: id.split(".")[0],
               dc: ((hass.states[id] || {}).attributes || {}).device_class,
@@ -133,8 +139,10 @@ export default function install(tp) {
     );
     if (!nodes.length) {
       // "no devices" only if that is true – not when they exist but reading them failed (issue #161)
+      // and with the number of devices and why they were left out, so that a screenshot is enough to find the cause
       const msg = failed.length ? tp.T.devicesUnreadable(failed.length, failed[0].message || "?") : tp.T.noDevices;
-      throw Object.assign(new Error(msg), { fatal: true });
+      const found = tp.T.devicesFound(devs.length, wifi.length, skipped.length, [...new Set(skipped)].join("; "));
+      throw Object.assign(new Error(msg + " " + found), { fatal: true });
     }
     let brExt = null,
       otbr = null,

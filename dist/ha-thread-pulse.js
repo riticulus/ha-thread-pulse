@@ -301,6 +301,7 @@ var TEXT_EN = {
   noMatter: "The Matter integration is not set up in this Home Assistant.",
   noDevices: "No Matter devices on Thread were found.",
   devicesUnreadable: (n, why) => `Matter devices were found, but the data of ${n} could not be read (${why}). Details are in the browser console.`,
+  devicesFound: (n, wifi, skipped, why) => `Matter devices in Home Assistant: ${n}` + (wifi ? `, ${wifi} on Wi-Fi or Ethernet` : "") + (skipped ? `, ${skipped} without usable network data (${why})` : "") + ".",
   demo: "DEMO",
   tapHint: "Tap a device for details",
   secDevice: "Device",
@@ -696,6 +697,7 @@ var TEXT_DE = {
   noMatter: "Die Matter-Integration ist in diesem Home Assistant nicht eingerichtet.",
   noDevices: "Keine Matter-Geräte im Thread-Netz gefunden.",
   devicesUnreadable: (n, why) => `Matter-Geräte wurden gefunden, aber die Daten von ${n} konnten nicht gelesen werden (${why}). Details stehen in der Browser-Konsole.`,
+  devicesFound: (n, wifi, skipped, why) => `Matter-Geräte in Home Assistant: ${n}` + (wifi ? `, ${wifi} über WLAN oder Ethernet` : "") + (skipped ? `, ${skipped} ohne verwertbare Netzwerkdaten (${why})` : "") + ".",
   demo: "DEMO",
   tapHint: "Gerät antippen für Details",
   secDevice: "Gerät",
@@ -1111,6 +1113,7 @@ var TEXT_ES = {
   noMatter: "La integración Matter no está configurada en este Home Assistant.",
   noDevices: "No se encontraron dispositivos Matter en Thread.",
   devicesUnreadable: (n, why) => `Se encontraron dispositivos Matter, pero no se pudieron leer los datos de ${n} (${why}). Detalles en la consola del navegador.`,
+  devicesFound: (n, wifi, skipped, why) => `Dispositivos Matter en Home Assistant: ${n}` + (wifi ? `, ${wifi} por Wi-Fi o Ethernet` : "") + (skipped ? `, ${skipped} sin datos de red utilizables (${why})` : "") + ".",
   demo: "DEMO",
   tapHint: "Toca un dispositivo para ver los detalles",
   secDevice: "Dispositivo",
@@ -1526,6 +1529,7 @@ var TEXT_FR = {
   noMatter: "L'intégration Matter n'est pas configurée dans ce Home Assistant.",
   noDevices: "Aucun appareil Matter sur Thread n'a été trouvé.",
   devicesUnreadable: (n, why) => `Des appareils Matter ont été trouvés, mais les données de ${n} n'ont pas pu être lues (${why}). Détails dans la console du navigateur.`,
+  devicesFound: (n, wifi, skipped, why) => `Appareils Matter dans Home Assistant : ${n}` + (wifi ? `, ${wifi} en Wi-Fi ou Ethernet` : "") + (skipped ? `, ${skipped} sans données réseau exploitables (${why})` : "") + ".",
   demo: "DÉMO",
   tapHint: "Touchez un appareil pour les détails",
   secDevice: "Appareil",
@@ -1947,6 +1951,7 @@ var TEXT_IT = {
   noMatter: "L'integrazione Matter non è configurata in questo Home Assistant.",
   noDevices: "Nessun dispositivo Matter su Thread trovato.",
   devicesUnreadable: (n, why) => `Sono stati trovati dispositivi Matter, ma non è stato possibile leggere i dati di ${n} (${why}). Dettagli nella console del browser.`,
+  devicesFound: (n, wifi, skipped, why) => `Dispositivi Matter in Home Assistant: ${n}` + (wifi ? `, ${wifi} su Wi-Fi o Ethernet` : "") + (skipped ? `, ${skipped} senza dati di rete utilizzabili (${why})` : "") + ".",
   demo: "DEMO",
   tapHint: "Tocca un dispositivo per i dettagli",
   secDevice: "Dispositivo",
@@ -2368,6 +2373,7 @@ var TEXT_NL = {
   noMatter: "De Matter-integratie is in deze Home Assistant niet ingesteld.",
   noDevices: "Geen Matter-apparaten op Thread gevonden.",
   devicesUnreadable: (n, why) => `Er zijn Matter-apparaten gevonden, maar de gegevens van ${n} konden niet worden gelezen (${why}). Details staan in de browserconsole.`,
+  devicesFound: (n, wifi, skipped, why) => `Matter-apparaten in Home Assistant: ${n}` + (wifi ? `, ${wifi} via wifi of ethernet` : "") + (skipped ? `, ${skipped} zonder bruikbare netwerkgegevens (${why})` : "") + ".",
   demo: "DEMO",
   tapHint: "Tik op een apparaat voor details",
   secDevice: "Apparaat",
@@ -2638,6 +2644,16 @@ async function readNode(hass, entry, devId, shared) {
   for (const k of hidden) if (k !== "0/51/0") a[k] = known[k] || null;
   return node;
 }
+function matterEntry(entries) {
+  const used = entries.filter((e) => e.source !== "ignore" && !e.disabled_by);
+  return used.find((e) => e.state === "loaded") || used[0] || null;
+}
+function skipReason(attributes) {
+  const types = (attributes["0/51/0"] || []).map((x) => x["7"]);
+  if (!types.length) return "no network interfaces";
+  if (types.includes(IF_TYPE.thread)) return "no Thread diagnostics";
+  return "network interface type " + [...new Set(types)].join(", ");
+}
 function matterDevices(devReg, entry) {
   const ofEntry = (d) => d.config_entry_id === entry || (d.config_entries || []).includes(entry);
   const byId = Object.fromEntries(devReg.map((d) => [d.id, d]));
@@ -2831,8 +2847,9 @@ function install3(tp) {
     } catch (e) {
       throw Object.assign(new Error(tp.T.notAdmin), { fatal: true });
     }
-    if (!entries.length) throw Object.assign(new Error(tp.T.noMatter), { fatal: true });
-    const entry = entries[0].entry_id;
+    const inUse = matterEntry(entries);
+    if (!inUse) throw Object.assign(new Error(tp.T.noMatter), { fatal: true });
+    const entry = inUse.entry_id;
     const [devReg, entReg, areaReg] = await Promise.all([
       hass.callWS({ type: "config/device_registry/list" }),
       hass.callWS({ type: "config/entity_registry/list" }),
@@ -2852,7 +2869,7 @@ function install3(tp) {
       }
     const st = $("status");
     const nodes = [], wifi = [];
-    const shared = {}, failed = [];
+    const shared = {}, failed = [], skipped = [];
     let done = 0;
     await Promise.all(
       devs.map(async (d) => {
@@ -2861,7 +2878,11 @@ function install3(tp) {
           const iface = (a["0/51/0"] || []).find((x) => x["7"] === 4);
           if (!iface || a["0/53/1"] === void 0) {
             const ifs = a["0/51/0"] || [], kind = ifs.some((x) => x["7"] === 1) ? "wifi" : ifs.some((x) => x["7"] === 2) ? "ethernet" : null;
-            if (!kind) return;
+            if (!kind) {
+              skipped.push(skipReason(a));
+              console.warn("Thread Pulse:", d.name, "skipped –", skipReason(a));
+              return;
+            }
             const wents = (entsByDev[d.id] || []).map((id) => ({
               domain: id.split(".")[0],
               dc: ((hass.states[id] || {}).attributes || {}).device_class
@@ -2937,7 +2958,8 @@ function install3(tp) {
     );
     if (!nodes.length) {
       const msg = failed.length ? tp.T.devicesUnreadable(failed.length, failed[0].message || "?") : tp.T.noDevices;
-      throw Object.assign(new Error(msg), { fatal: true });
+      const found = tp.T.devicesFound(devs.length, wifi.length, skipped.length, [...new Set(skipped)].join("; "));
+      throw Object.assign(new Error(msg + " " + found), { fatal: true });
     }
     let brExt = null, otbr = null, datasets = [];
     try {
@@ -7141,8 +7163,9 @@ var meshSlot = { v: null };
 var sigSlot = { v: null };
 async function loadMesh(hass) {
   const entries = await hass.callWS({ type: "config_entries/get", domain: "matter" });
-  if (!entries.length) throw Object.assign(new Error("no matter"), { code: "noMatter" });
-  const entry = entries[0].entry_id;
+  const inUse = matterEntry(entries);
+  if (!inUse) throw Object.assign(new Error("no matter"), { code: "noMatter" });
+  const entry = inUse.entry_id;
   const devReg = await hass.callWS({ type: "config/device_registry/list" });
   const { devices, ownerOf } = matterDevices(devReg, entry);
   const devs = {}, byExt = {}, shared = {}, failed = [];
