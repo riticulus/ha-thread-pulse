@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.2] – 2026-12-20
+
 ### Changed
 - When no Matter device on Thread is found, the message now says how many Matter devices Home Assistant has, how many of them use Wi-Fi or Ethernet, and why the others were left out ([#161](https://github.com/riticulus/ha-thread-pulse/issues/161))
 
@@ -171,7 +173,8 @@ Thanks to @oxmo75 for testing 1.5.0 on a real Apple-only network and for the ana
 - Demo mode (`?demo`) that works without Home Assistant
 - Readable (unminified) vis-network build
 
-[Unreleased]: https://github.com/riticulus/ha-thread-pulse/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/riticulus/ha-thread-pulse/compare/v1.8.2...HEAD
+[1.8.2]: https://github.com/riticulus/ha-thread-pulse/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/riticulus/ha-thread-pulse/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/riticulus/ha-thread-pulse/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/riticulus/ha-thread-pulse/compare/v1.7.0...v1.7.1
